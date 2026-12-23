@@ -4,8 +4,15 @@ const REGISTRATION_SETTINGS = Object.freeze({
   spreadsheetName: "Make Believe — Registration List",
   sheetName: "Registrations",
   folderName: "Make Believe Registrations",
-  maxFileBytes: 5 * 1024 * 1024
+  maxFileBytes: 5 * 1024 * 1024,
+  maxGalleryImageBytes: 1 * 1024 * 1024,
+  maxGalleryImages: 8
 });
+
+const REGISTRATION_HEADERS = [
+  "Submitted at", "Name", "Email", "Uploaded file", "Drive file URL",
+  "Gallery consent", "Gallery status", "Drive file ID"
+];
 
 function setupStorage() {
   const properties = PropertiesService.getScriptProperties();
@@ -30,14 +37,25 @@ function setupStorage() {
     sheet = spreadsheet.insertSheet(REGISTRATION_SETTINGS.sheetName);
   }
   if (sheet.getLastRow() === 0) {
-    sheet.appendRow(["Submitted at", "Name", "Email", "Uploaded file", "Drive file URL"]);
+    sheet.appendRow(REGISTRATION_HEADERS);
+  } else {
+    REGISTRATION_HEADERS.forEach(function (header, index) {
+      if (!sheet.getRange(1, index + 1).getValue()) {
+        sheet.getRange(1, index + 1).setValue(header);
+      }
+    });
   }
 
   Logger.log("Registration sheet: " + spreadsheet.getUrl());
   Logger.log("Private upload folder: " + DriveApp.getFolderById(folderId).getUrl());
 }
 
-function doGet() {
+function doGet(event) {
+  if (event && event.parameter && event.parameter.page === "gallery") {
+    return HtmlService.createHtmlOutputFromFile("Gallery")
+      .setTitle("Make Believe — Community Gallery")
+      .addMetaTag("viewport", "width=device-width, initial-scale=1");
+  }
   return HtmlService.createHtmlOutputFromFile("Index")
     .setTitle("Make Believe — Join the list")
     .addMetaTag("viewport", "width=device-width, initial-scale=1");
@@ -53,25 +71,33 @@ function submitRegistration(payload) {
 
   const name = String(payload.name || "").trim();
   const email = String(payload.email || "").trim().toLowerCase();
+  const galleryConsent = payload.galleryConsent === true;
   if (!name || name.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
     return { ok: false, message: "Enter a valid name and email address." };
   }
   if (payload.consent !== true) {
     return { ok: false, message: "Please confirm the storage notice to continue." };
   }
+  if (galleryConsent && !payload.file) {
+    return { ok: false, message: "Choose a JPG or PNG before requesting gallery review." };
+  }
 
   const sheet = getRegistrationSheet_();
   let uploadedFile = null;
   let uploadedName = "";
+  let galleryStatus = "Private";
 
   if (payload.file) {
-    const validated = validateUpload_(payload.file);
+    const validated = validateUpload_(payload.file, galleryConsent);
     if (validated.error) {
       return { ok: false, message: validated.error };
     }
     uploadedName = validated.originalName;
     uploadedFile = DriveApp.getFolderById(getRequiredProperty_(REGISTRATION_SETTINGS.folderProperty))
       .createFile(validated.blob);
+    if (galleryConsent) {
+      galleryStatus = "Pending";
+    }
   }
 
   const lock = LockService.getScriptLock();
@@ -84,7 +110,10 @@ function submitRegistration(payload) {
       safeSheetText_(name),
       safeSheetText_(email),
       safeSheetText_(uploadedName),
-      uploadedFile ? uploadedFile.getUrl() : ""
+      uploadedFile ? uploadedFile.getUrl() : "",
+      galleryConsent,
+      galleryStatus,
+      uploadedFile ? uploadedFile.getId() : ""
     ]);
   } catch (error) {
     if (uploadedFile) {
@@ -102,6 +131,35 @@ function submitRegistration(payload) {
   }
 
   return { ok: true };
+}
+
+function listApprovedGallery() {
+  const sheet = getRegistrationSheet_();
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) {
+    return [];
+  }
+
+  const rows = sheet.getRange(2, 1, lastRow - 1, REGISTRATION_HEADERS.length).getValues();
+  const images = [];
+  for (let index = rows.length - 1; index >= 0 && images.length < REGISTRATION_SETTINGS.maxGalleryImages; index--) {
+    const row = rows[index];
+    if (row[5] !== true || row[6] !== "Approved" || !row[7]) {
+      continue;
+    }
+    const file = DriveApp.getFileById(String(row[7]));
+    const blob = file.getBlob();
+    const mimeType = blob.getContentType();
+    if (mimeType !== "image/jpeg" && mimeType !== "image/png") {
+      continue;
+    }
+    const bytes = blob.getBytes();
+    if (bytes.length > REGISTRATION_SETTINGS.maxGalleryImageBytes) {
+      continue;
+    }
+    images.push({ dataUrl: "data:" + mimeType + ";base64," + Utilities.base64Encode(bytes) });
+  }
+  return images;
 }
 
 function getRegistrationSheet_() {
@@ -122,7 +180,7 @@ function getRequiredProperty_(key) {
   return value;
 }
 
-function validateUpload_(file) {
+function validateUpload_(file, galleryConsent) {
   if (!file || typeof file.name !== "string" || typeof file.data !== "string") {
     return { error: "The uploaded file could not be read." };
   }
@@ -137,6 +195,9 @@ function validateUpload_(file) {
   if (!type) {
     return { error: "Choose a PDF, JPG, or PNG file." };
   }
+  if (galleryConsent && type.mime === "application/pdf") {
+    return { error: "Gallery review is available for JPG and PNG images only." };
+  }
   if (!file.data || file.data.length > Math.ceil(REGISTRATION_SETTINGS.maxFileBytes / 3) * 4 || file.data.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(file.data)) {
     return { error: "The file is empty or exceeds the 5 MB limit." };
   }
@@ -149,6 +210,9 @@ function validateUpload_(file) {
   }
   if (bytes.length === 0 || bytes.length > REGISTRATION_SETTINGS.maxFileBytes) {
     return { error: "The file is empty or exceeds the 5 MB limit." };
+  }
+  if (galleryConsent && bytes.length > REGISTRATION_SETTINGS.maxGalleryImageBytes) {
+    return { error: "Images submitted for gallery review must be 1 MB or smaller." };
   }
   if (!hasSignature_(bytes, type.signature)) {
     return { error: "The file contents do not match its PDF, JPG, or PNG extension." };

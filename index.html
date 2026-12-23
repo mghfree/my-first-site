@@ -22,7 +22,6 @@
     html { scroll-behavior: smooth; }
     body { margin: 0; background: var(--paper); color: var(--ink); }
     a { color: inherit; }
-
     .shell { width: min(1120px, calc(100% - 48px)); margin: 0 auto; }
     .topbar { display: flex; align-items: center; justify-content: space-between; padding: 25px 0; }
     .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; letter-spacing: -.04em; }
@@ -30,7 +29,6 @@
     .nav { display: flex; align-items: center; gap: 28px; font-size: 14px; }
     .nav a { text-decoration: none; }
     .nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
-
     .hero { display: grid; grid-template-columns: 1.08fr .92fr; gap: 48px; align-items: center; padding: 66px 0 82px; }
     .eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 22px; color: #52604f; font-size: 12px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
     .eyebrow::before { width: 8px; height: 8px; border-radius: 50%; background: #a6c742; content: ""; }
@@ -43,7 +41,6 @@
     .button[aria-disabled="true"] { border-color: #a7aca2; background: #a7aca2; cursor: not-allowed; }
     .button[aria-disabled="true"]:hover { transform: none; background: #a7aca2; }
     .text-link { font-size: 14px; font-weight: 700; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-
     .hero-art { position: relative; min-height: 340px; display: grid; place-items: center; }
     .orbit { position: absolute; width: 305px; height: 305px; border: 1px solid #dadccc; border-radius: 50%; }
     .orbit::before, .orbit::after { position: absolute; border: 1px solid #dadccc; border-radius: 50%; content: ""; }
@@ -88,7 +85,7 @@
     .signup-panel h2 { margin: 0; font-family: var(--serif); font-size: clamp(30px, 4vw, 42px); font-weight: 500; letter-spacing: -.045em; }
     .signup-panel p { max-width: 650px; margin: 11px 0 0; color: #46513b; font-size: 14px; line-height: 1.65; }
     .signup-panel .setup-hint { margin-top: 9px; color: #5d674e; font-size: 12px; }
-    .signup-panel .button { white-space: nowrap; }
+    .signup-actions { display: grid; justify-items: start; gap: 14px; }
     .note { display: flex; align-items: center; gap: 16px; margin: 0 0 68px; padding: 19px 22px; border: 1px solid var(--line); border-radius: 12px; background: #fffef9; }
     .note-icon { flex: 0 0 auto; display: grid; width: 36px; height: 36px; place-items: center; border-radius: 50%; background: var(--green); font-size: 18px; }
     .note p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
@@ -108,7 +105,6 @@
       .preview { min-height: 210px; }
       .signup { padding-bottom: 48px; }
       .signup-panel { grid-template-columns: 1fr; gap: 20px; padding: 23px; }
-      .signup-panel .button { justify-self: start; }
       .note { align-items: start; margin-bottom: 48px; }
     }
     @media (max-width: 420px) {
@@ -175,31 +171,19 @@
             <div class="preview plants" role="img" aria-label="Mockup for fictional plant shop Puddle and Pine">
               <div class="mock-window"><span class="mock-icon" aria-hidden="true">🌿</span><strong>Puddle &amp; Pine</strong><small>Grow a little wonder</small></div>
             </div>
-            <div class="card-copy">
-              <span class="card-label">Fictional concept</span>
-              <h3>Puddle &amp; Pine</h3>
-              <p>A cozy little plant shop for indoor jungles and imaginary green thumbs.</p>
-            </div>
+            <div class="card-copy"><span class="card-label">Fictional concept</span><h3>Puddle &amp; Pine</h3><p>A cozy little plant shop for indoor jungles and imaginary green thumbs.</p></div>
           </article>
           <article class="card">
             <div class="preview snacks" role="img" aria-label="Mockup for fictional space snack bar Orbit Snacks">
               <div class="mock-window"><span class="mock-icon" aria-hidden="true">🪐</span><strong>Orbit Snacks</strong><small>Good bites, outer space</small></div>
             </div>
-            <div class="card-copy">
-              <span class="card-label">Fictional concept</span>
-              <h3>Orbit Snacks</h3>
-              <p>Intergalactic treats for astronauts, aliens, and anyone between meals.</p>
-            </div>
+            <div class="card-copy"><span class="card-label">Fictional concept</span><h3>Orbit Snacks</h3><p>Intergalactic treats for astronauts, aliens, and anyone between meals.</p></div>
           </article>
           <article class="card">
             <div class="preview library" role="img" aria-label="Mockup for fictional midnight library">
               <div class="mock-window"><span class="mock-icon" aria-hidden="true">📚</span><strong>The Night Shelf</strong><small>Stories after starlight</small></div>
             </div>
-            <div class="card-copy">
-              <span class="card-label">Fictional concept</span>
-              <h3>The Night Shelf</h3>
-              <p>A midnight library where every book leads somewhere impossible.</p>
-            </div>
+            <div class="card-copy"><span class="card-label">Fictional concept</span><h3>The Night Shelf</h3><p>A midnight library where every book leads somewhere impossible.</p></div>
           </article>
         </div>
       </div>
@@ -209,16 +193,19 @@
       <div class="signup-panel">
         <div>
           <h2 id="signup-title">Join the list</h2>
-          <p>The page concepts are pretend; this signup is real. Your name and email, plus an optional PDF, JPG, or PNG (up to 5 MB), will be saved in a Google Sheet and Drive folder owned by the site owner. Don't upload sensitive information. No email updates are sent by this demo.</p>
-          <p class="setup-hint" id="signup-status" role="status">The signup portal is not live yet. The site owner must deploy the Google Apps Script backend and add its URL in <code>index.html</code>.</p>
+          <p>The page concepts are pretend; signup is real. Your name and email, plus an optional file, are stored in the site owner's private Google Drive. Only JPG/PNG images you separately opt to share and the owner approves appear in the public gallery. Gallery images must be 1 MB or smaller; other private uploads can be up to 5 MB. Don't upload sensitive information.</p>
+          <p class="setup-hint" id="signup-status" role="status">Signup and gallery links are not live yet. The site owner must deploy the Google Apps Script backend and add its URL in <code>index.html</code>.</p>
         </div>
-        <a class="button" id="registration-link" href="#signup" aria-disabled="true">Portal setup required</a>
+        <div class="signup-actions">
+          <a class="button" id="registration-link" href="#signup" aria-disabled="true">Portal setup required</a>
+          <a class="text-link" id="public-gallery-link" href="#signup" aria-disabled="true">Community gallery setup required</a>
+        </div>
       </div>
     </section>
 
     <aside class="shell note" id="about" aria-label="About these pages">
       <span class="note-icon" aria-hidden="true">✦</span>
-      <p><strong>All pretend, on purpose.</strong> The showcased businesses are fictional concepts for inspiration and practice—not real shops, offers, or services. The signup above is the only real service on this page.</p>
+      <p><strong>All pretend, on purpose.</strong> The showcased businesses are fictional concepts for inspiration and practice—not real shops, offers, or services. Registrations are stored privately; shared images are shown only after the uploader's opt-in and the site owner's approval.</p>
     </aside>
   </main>
 
@@ -230,6 +217,7 @@
   <script>
     const REGISTRATION_APP_URL = "";
     const registrationLink = document.querySelector("#registration-link");
+    const galleryLink = document.querySelector("#public-gallery-link");
     const signupStatus = document.querySelector("#signup-status");
     const validAppUrl = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(?:\?.*)?$/.test(REGISTRATION_APP_URL);
 
@@ -239,9 +227,16 @@
       registrationLink.rel = "noopener noreferrer";
       registrationLink.setAttribute("aria-disabled", "false");
       registrationLink.textContent = "Open signup form";
-      signupStatus.textContent = "Your registration will be stored in private Google Drive files managed by the site owner.";
+      const gallerySeparator = REGISTRATION_APP_URL.includes("?") ? "&" : "?";
+      galleryLink.href = REGISTRATION_APP_URL + gallerySeparator + "page=gallery";
+      galleryLink.target = "_blank";
+      galleryLink.rel = "noopener noreferrer";
+      galleryLink.setAttribute("aria-disabled", "false");
+      galleryLink.textContent = "View community gallery";
+      signupStatus.textContent = "Gallery images appear only after separate uploader consent and owner approval.";
     } else {
       registrationLink.addEventListener("click", event => event.preventDefault());
+      galleryLink.addEventListener("click", event => event.preventDefault());
     }
   </script>
 </body>

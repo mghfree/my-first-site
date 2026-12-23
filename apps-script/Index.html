@@ -43,19 +43,21 @@
 
       <label for="file">Optional file</label>
       <input id="file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
-      <p class="hint">PDF, JPG, or PNG only. Maximum size: 5 MB. Do not upload sensitive information.</p>
+      <p class="hint">PDF, JPG, or PNG only. Maximum size: 5 MB. Gallery images must be JPG/PNG up to 1 MB. Do not upload sensitive information.</p>
 
-      <label class="consent"><input id="consent" name="consent" type="checkbox" required><span>I understand that my name and email, and any optional file I submit, will be stored in Google Drive owned by the site owner. The information is for this general signup list; this demo does not send email updates.</span></label>
+      <label class="consent"><input id="consent" name="consent" type="checkbox" required><span>I understand that my name and email, and any optional file I submit, will be stored in Google Drive owned by the site owner. This demo does not send email updates.</span></label>
+      <label class="consent"><input id="gallery-consent" name="gallery-consent" type="checkbox"><span>Optional: I give permission for this JPG/PNG image to appear publicly in the gallery if the site owner reviews and approves it. It stays private unless approved.</span></label>
 
       <div class="hp" aria-hidden="true"><label for="website">Leave this field empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
       <button id="submit-button" type="submit">Submit registration</button>
       <p id="status" role="status" aria-live="polite"></p>
     </form>
-    <p class="privacy">Your submission is stored in a private Google Sheet and Drive folder managed by the site owner. Anyone with this form link can submit; don't send confidential or sensitive files.</p>
+    <p class="privacy">Your submission is stored in a private Google Sheet and Drive folder. Only images you opt to share and the owner approves are returned to the public gallery. Anyone can view approved gallery images; don't submit confidential or sensitive files.</p>
   </main>
   <script>
     const form = document.querySelector("#registration-form");
     const fileInput = document.querySelector("#file");
+    const galleryConsent = document.querySelector("#gallery-consent");
     const submitButton = document.querySelector("#submit-button");
     const status = document.querySelector("#status");
     const maxBytes = 5 * 1024 * 1024;
@@ -89,6 +91,14 @@
         showStatus("Choose a file no larger than 5 MB.", true);
         return;
       }
+      if (galleryConsent.checked && !selectedFile) {
+        showStatus("Choose a JPG or PNG image to request gallery review.", true);
+        return;
+      }
+      if (galleryConsent.checked && selectedFile && selectedFile.size > 1024 * 1024) {
+        showStatus("Images submitted for gallery review must be 1 MB or smaller.", true);
+        return;
+      }
 
       submitButton.disabled = true;
       showStatus("Sending your registration…", false);
@@ -97,6 +107,7 @@
           name: form.elements.name.value,
           email: form.elements.email.value,
           consent: form.elements.consent.checked,
+          galleryConsent: galleryConsent.checked,
           website: form.elements.website.value,
           file: selectedFile ? await readFile(selectedFile) : null
         };
@@ -108,7 +119,7 @@
               return;
             }
             form.reset();
-            showStatus("Thanks — your registration was saved.", false);
+            showStatus("Thanks — your registration was saved. Gallery images are reviewed before publication.", false);
           })
           .withFailureHandler(() => {
             submitButton.disabled = false;
