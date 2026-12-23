@@ -66,6 +66,9 @@ function submitRegistration(payload) {
 
   if (payload.file) {
     const validated = validateUpload_(payload.file);
+    if (validated.error) {
+      return { ok: false, message: validated.error };
+    }
     uploadedName = validated.originalName;
     uploadedFile = DriveApp.getFolderById(getRequiredProperty_(REGISTRATION_SETTINGS.folderProperty))
       .createFile(validated.blob);
@@ -120,8 +123,8 @@ function getRequiredProperty_(key) {
 }
 
 function validateUpload_(file) {
-  if (typeof file.name !== "string" || typeof file.data !== "string") {
-    throw new Error("The uploaded file could not be read.");
+  if (!file || typeof file.name !== "string" || typeof file.data !== "string") {
+    return { error: "The uploaded file could not be read." };
   }
   const extension = file.name.split(".").pop().toLowerCase();
   const types = {
@@ -132,18 +135,23 @@ function validateUpload_(file) {
   };
   const type = types[extension];
   if (!type) {
-    throw new Error("Choose a PDF, JPG, or PNG file.");
+    return { error: "Choose a PDF, JPG, or PNG file." };
   }
   if (!file.data || file.data.length > Math.ceil(REGISTRATION_SETTINGS.maxFileBytes / 3) * 4 || file.data.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(file.data)) {
-    throw new Error("The file is empty or exceeds the 5 MB limit.");
+    return { error: "The file is empty or exceeds the 5 MB limit." };
   }
 
-  const bytes = Utilities.base64Decode(file.data);
+  let bytes;
+  try {
+    bytes = Utilities.base64Decode(file.data);
+  } catch (error) {
+    return { error: "The selected file could not be decoded." };
+  }
   if (bytes.length === 0 || bytes.length > REGISTRATION_SETTINGS.maxFileBytes) {
-    throw new Error("The file is empty or exceeds the 5 MB limit.");
+    return { error: "The file is empty or exceeds the 5 MB limit." };
   }
   if (!hasSignature_(bytes, type.signature)) {
-    throw new Error("The file contents do not match its PDF, JPG, or PNG extension.");
+    return { error: "The file contents do not match its PDF, JPG, or PNG extension." };
   }
 
   let originalName = file.name.replace(/\\/g, "/").split("/").pop();
