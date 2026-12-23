@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root { color-scheme: light; --ink: #202521; --muted: #68716a; --paper: #f8f5ed; --green: #d8f36a; --line: #deded3; font-family: Arial, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px 18px; background: var(--paper); color: var(--ink); }
+    main { width: min(100%, 580px); margin: 0 auto; }
+    .brand { display: inline-flex; align-items: center; gap: 9px; margin-bottom: 34px; font-size: 14px; font-weight: 800; }
+    .mark { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 10px; background: var(--ink); color: var(--green); font-size: 19px; }
+    h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(38px, 8vw, 54px); font-weight: 500; letter-spacing: -.05em; }
+    .intro { margin: 12px 0 25px; color: var(--muted); line-height: 1.65; }
+    form { padding: 24px; border: 1px solid var(--line); border-radius: 15px; background: #fffef9; }
+    label { display: block; margin: 0 0 8px; font-size: 13px; font-weight: 700; }
+    input[type="text"], input[type="email"], input[type="file"] { width: 100%; min-height: 45px; margin-bottom: 20px; padding: 10px 12px; border: 1px solid #c9cec3; border-radius: 7px; background: white; color: var(--ink); font: inherit; }
+    input:focus-visible, button:focus-visible { outline: 3px solid #89a83e; outline-offset: 2px; }
+    .hint { margin: -12px 0 20px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .consent { display: flex; align-items: start; gap: 10px; margin: 2px 0 20px; color: #4c554d; font-size: 12px; font-weight: 400; line-height: 1.55; }
+    .consent input { flex: 0 0 auto; margin: 2px 0 0; }
+    .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+    button { min-height: 46px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--ink); color: white; font-size: 14px; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    #status { min-height: 22px; margin: 14px 0 0; color: #46513b; font-size: 13px; line-height: 1.5; }
+    #status.error { color: #9a2d20; }
+    .privacy { margin: 16px 2px 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand"><span class="mark" aria-hidden="true">✳</span> make believe</div>
+    <h1>Join the list</h1>
+    <p class="intro">Add your name and email to the general signup list. You may include one PDF, JPG, or PNG file up to 5 MB.</p>
+
+    <form id="registration-form">
+      <label for="name">Name</label>
+      <input id="name" name="name" type="text" maxlength="120" autocomplete="name" required>
+
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" maxlength="254" autocomplete="email" required>
+
+      <label for="file">Optional file</label>
+      <input id="file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
+      <p class="hint">PDF, JPG, or PNG only. Maximum size: 5 MB. Do not upload sensitive information.</p>
+
+      <label class="consent"><input id="consent" name="consent" type="checkbox" required><span>I understand that my name and email, and any optional file I submit, will be stored in Google Drive owned by the site owner. The information is for this general signup list; this demo does not send email updates.</span></label>
+
+      <div class="hp" aria-hidden="true"><label for="website">Leave this field empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+      <button id="submit-button" type="submit">Submit registration</button>
+      <p id="status" role="status" aria-live="polite"></p>
+    </form>
+    <p class="privacy">Your submission is stored in a private Google Sheet and Drive folder managed by the site owner. Anyone with this form link can submit; don't send confidential or sensitive files.</p>
+  </main>
+  <script>
+    const form = document.querySelector("#registration-form");
+    const fileInput = document.querySelector("#file");
+    const submitButton = document.querySelector("#submit-button");
+    const status = document.querySelector("#status");
+    const maxBytes = 5 * 1024 * 1024;
+
+    function showStatus(message, isError) {
+      status.textContent = message;
+      status.classList.toggle("error", isError);
+    }
+
+    function readFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.addEventListener("load", () => {
+          const result = String(reader.result || "");
+          const separator = result.indexOf(",");
+          if (separator < 0) {
+            reject(new Error("The selected file could not be read."));
+            return;
+          }
+          resolve({ name: file.name, data: result.slice(separator + 1) });
+        });
+        reader.addEventListener("error", () => reject(new Error("The selected file could not be read.")));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const selectedFile = fileInput.files[0];
+      if (selectedFile && selectedFile.size > maxBytes) {
+        showStatus("Choose a file no larger than 5 MB.", true);
+        return;
+      }
+
+      submitButton.disabled = true;
+      showStatus("Sending your registration…", false);
+      try {
+        const payload = {
+          name: form.elements.name.value,
+          email: form.elements.email.value,
+          consent: form.elements.consent.checked,
+          website: form.elements.website.value,
+          file: selectedFile ? await readFile(selectedFile) : null
+        };
+        google.script.run
+          .withSuccessHandler(result => {
+            submitButton.disabled = false;
+            if (!result || !result.ok) {
+              showStatus(result && result.message ? result.message : "The registration could not be saved. Try again.", true);
+              return;
+            }
+            form.reset();
+            showStatus("Thanks — your registration was saved.", false);
+          })
+          .withFailureHandler(() => {
+            submitButton.disabled = false;
+            showStatus("We couldn't save your registration. Please try again later.", true);
+          })
+          .submitRegistration(payload);
+      } catch (error) {
+        submitButton.disabled = false;
+        showStatus(error.message || "The selected file could not be read.", true);
+      }
+    });
+  </script>
+</body>
+</html>

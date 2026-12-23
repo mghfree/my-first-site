@@ -40,6 +40,8 @@
     .hero-links { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; margin-top: 30px; }
     .button { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; padding: 0 20px; border: 1px solid var(--ink); border-radius: 999px; background: var(--ink); color: white; font-size: 14px; font-weight: 700; text-decoration: none; transition: transform .18s ease, background .18s ease; }
     .button:hover { transform: translateY(-2px); background: #3a443d; }
+    .button[aria-disabled="true"] { border-color: #a7aca2; background: #a7aca2; cursor: not-allowed; }
+    .button[aria-disabled="true"]:hover { transform: none; background: #a7aca2; }
     .text-link { font-size: 14px; font-weight: 700; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 
     .hero-art { position: relative; min-height: 340px; display: grid; place-items: center; }
@@ -81,9 +83,15 @@
     .card h3 { margin: 0; font-family: var(--serif); font-size: 23px; font-weight: 500; letter-spacing: -.025em; }
     .card p { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
 
-    .note { display: flex; align-items: center; gap: 16px; margin: 0 0 68px; padding: 19px 22px; border: 1px solid #d7dfbd; border-radius: 12px; background: #eff3df; }
+    .signup { padding: 0 0 68px; }
+    .signup-panel { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 28px; padding: 30px; border: 1px solid #d7dfbd; border-radius: 16px; background: #eff3df; }
+    .signup-panel h2 { margin: 0; font-family: var(--serif); font-size: clamp(30px, 4vw, 42px); font-weight: 500; letter-spacing: -.045em; }
+    .signup-panel p { max-width: 650px; margin: 11px 0 0; color: #46513b; font-size: 14px; line-height: 1.65; }
+    .signup-panel .setup-hint { margin-top: 9px; color: #5d674e; font-size: 12px; }
+    .signup-panel .button { white-space: nowrap; }
+    .note { display: flex; align-items: center; gap: 16px; margin: 0 0 68px; padding: 19px 22px; border: 1px solid var(--line); border-radius: 12px; background: #fffef9; }
     .note-icon { flex: 0 0 auto; display: grid; width: 36px; height: 36px; place-items: center; border-radius: 50%; background: var(--green); font-size: 18px; }
-    .note p { margin: 0; color: #46513b; font-size: 13px; line-height: 1.55; }
+    .note p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
     .note strong { color: var(--ink); }
     footer { display: flex; justify-content: space-between; gap: 16px; padding: 22px 0 30px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
     footer p { margin: 0; }
@@ -98,6 +106,9 @@
       .section-heading { align-items: start; flex-direction: column; gap: 10px; }
       .cards { grid-template-columns: 1fr; }
       .preview { min-height: 210px; }
+      .signup { padding-bottom: 48px; }
+      .signup-panel { grid-template-columns: 1fr; gap: 20px; padding: 23px; }
+      .signup-panel .button { justify-self: start; }
       .note { align-items: start; margin-bottom: 48px; }
     }
     @media (max-width: 420px) {
@@ -121,6 +132,7 @@
     </a>
     <nav class="nav" aria-label="Main navigation">
       <a href="#pages">The pages</a>
+      <a href="#signup">Join the list</a>
       <a href="#about">About</a>
     </nav>
   </header>
@@ -193,9 +205,20 @@
       </div>
     </section>
 
+    <section class="shell signup" id="signup" aria-labelledby="signup-title">
+      <div class="signup-panel">
+        <div>
+          <h2 id="signup-title">Join the list</h2>
+          <p>The page concepts are pretend; this signup is real. Your name and email, plus an optional PDF, JPG, or PNG (up to 5 MB), will be saved in a Google Sheet and Drive folder owned by the site owner. Don't upload sensitive information. No email updates are sent by this demo.</p>
+          <p class="setup-hint" id="signup-status" role="status">The signup portal is not live yet. The site owner must deploy the Google Apps Script backend and add its URL in <code>index.html</code>.</p>
+        </div>
+        <a class="button" id="registration-link" href="#signup" aria-disabled="true">Portal setup required</a>
+      </div>
+    </section>
+
     <aside class="shell note" id="about" aria-label="About these pages">
       <span class="note-icon" aria-hidden="true">✦</span>
-      <p><strong>All pretend, on purpose.</strong> These are fictional page concepts for inspiration and practice—not real businesses, offers, or services. No purchases or sign-ups happen here.</p>
+      <p><strong>All pretend, on purpose.</strong> The showcased businesses are fictional concepts for inspiration and practice—not real shops, offers, or services. The signup above is the only real service on this page.</p>
     </aside>
   </main>
 
@@ -203,5 +226,23 @@
     <p>Made-up pages for curious minds.</p>
     <p>© 2026 Make Believe Playground</p>
   </footer>
+
+  <script>
+    const REGISTRATION_APP_URL = "";
+    const registrationLink = document.querySelector("#registration-link");
+    const signupStatus = document.querySelector("#signup-status");
+    const validAppUrl = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(?:\?.*)?$/.test(REGISTRATION_APP_URL);
+
+    if (validAppUrl) {
+      registrationLink.href = REGISTRATION_APP_URL;
+      registrationLink.target = "_blank";
+      registrationLink.rel = "noopener noreferrer";
+      registrationLink.setAttribute("aria-disabled", "false");
+      registrationLink.textContent = "Open signup form";
+      signupStatus.textContent = "Your registration will be stored in private Google Drive files managed by the site owner.";
+    } else {
+      registrationLink.addEventListener("click", event => event.preventDefault());
+    }
+  </script>
 </body>
 </html>
