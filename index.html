@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Verify your email - Ghost.ai</title>
+  <title>Contact Ghost.ai</title>
   <style>
     :root {
       color-scheme: dark;
@@ -120,9 +120,39 @@
       font-weight: 500;
     }
 
-    .verify-button {
+    .contact-form { text-align: left; }
+
+    .contact-form label {
+      display: block;
+      margin: 16px 0 7px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .contact-form input,
+    .contact-form textarea {
+      display: block;
       width: 100%;
-      min-height: 37px;
+      border: 1px solid #45464a;
+      border-radius: 8px;
+      background: var(--panel-dark);
+      color: var(--text);
+      font: 14px/1.5 "Mona Sans", BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .contact-form input { min-height: 44px; padding: 10px 12px; }
+    .contact-form textarea { min-height: 120px; padding: 10px 12px; resize: vertical; }
+    .contact-form input:focus-visible,
+    .contact-form textarea:focus-visible {
+      outline: 3px solid #7778ff;
+      outline-offset: 2px;
+    }
+
+    .contact-button {
+      width: 100%;
+      min-height: 44px;
+      margin-top: 20px;
       border: 0;
       border-radius: 32px;
       background: var(--blue);
@@ -132,29 +162,22 @@
       transition: background 160ms ease, transform 160ms ease;
     }
 
-    .verify-button:hover { background: #292ae8; }
-    .verify-button:active { transform: translateY(1px); }
-    .verify-button:focus-visible { outline: 3px solid #7778ff; outline-offset: 3px; }
-    .verify-button.success { background: #3e5f45; }
+    .contact-button:hover { background: #292ae8; }
+    .contact-button:active { transform: translateY(1px); }
+    .contact-button:focus-visible { outline: 3px solid #7778ff; outline-offset: 3px; }
+    .contact-button:disabled { cursor: wait; opacity: .65; }
 
-    .details {
-      margin: 32px 0 0;
-      padding-bottom: 32px;
-      border-bottom: 1px solid var(--line);
+    .form-note,
+    #status {
+      margin: 12px 0 0;
       color: var(--muted);
-      font-size: 14px;
-      line-height: 1.4;
-      font-weight: 500;
+      font-size: 12px;
+      line-height: 1.5;
     }
 
-    .ignore {
-      max-width: 460px;
-      margin: 32px auto 0;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.4;
-      font-weight: 500;
-    }
+    #status { min-height: 18px; }
+    #status.error { color: #f0a49a; }
+    .honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 
     .ghost-mark {
       position: relative;
@@ -187,7 +210,7 @@
 
     .footer-top {
       display: grid;
-      grid-template-columns: 1fr auto;
+      grid-template-columns: 1fr;
       align-items: center;
       padding-bottom: 32px;
       border-bottom: 1px solid var(--line);
@@ -198,29 +221,6 @@
       color: var(--quiet);
       font-size: 14px;
       line-height: 1.3;
-    }
-
-    .social {
-      display: flex;
-      gap: 10px;
-    }
-
-    .social a {
-      width: 16px;
-      height: 16px;
-      color: var(--text);
-      opacity: 0.92;
-      text-decoration: none;
-      transition: opacity 160ms ease;
-    }
-
-    .social a:hover { opacity: 0.65; }
-
-    .social svg {
-      display: block;
-      width: 16px;
-      height: 16px;
-      fill: currentColor;
     }
 
     .legal {
@@ -240,7 +240,6 @@
       h1 { font-size: 20px; line-height: 1.32; }
       .footer-card { padding: 20px; }
       .footer-top { display: block; }
-      .social { display: none; }
       .footer-brand { font-size: 24px; }
       .tagline { margin-left: 28px; }
     }
@@ -257,13 +256,29 @@
 
     <div class="spacer-24"></div>
 
-    <section class="main-card" aria-labelledby="verify-title">
+    <section class="main-card" aria-labelledby="contact-title">
       <div class="main-content">
-        <h1 id="verify-title">Verify Email, Coder 👻</h1>
-        <p class="intro">Before we dive into the dev magic, we need to confirm your email address.</p>
-        <button class="verify-button" id="verify-button" type="button">Verify My Email</button>
-        <p class="details">This helps us keep your account secure and personalized.</p>
-        <p class="ignore">Didn’t sign up for Ghost.ai?<br>You can safely ignore this email.</p>
+        <h1 id="contact-title">Let’s talk, Coder 👻</h1>
+        <p class="intro">Have a question or an idea? Send us a message and we’ll get back to you.</p>
+        <form class="contact-form" id="contact-form" method="post">
+          <label for="name">Name</label>
+          <input id="name" name="name" type="text" maxlength="120" autocomplete="name" required>
+
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" maxlength="254" autocomplete="email" required>
+
+          <label for="message">Message</label>
+          <textarea id="message" name="message" maxlength="5000" required></textarea>
+
+          <div class="honeypot" aria-hidden="true">
+            <label for="website">Leave this field empty</label>
+            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+
+          <button class="contact-button" id="submit-button" type="submit">Send message</button>
+          <p class="form-note">Your message will be stored securely and emailed to the site owner. Please don’t include sensitive information.</p>
+          <p id="status" role="status" aria-live="polite"></p>
+        </form>
       </div>
     </section>
 
@@ -280,27 +295,32 @@
           </div>
           <p class="tagline">The AI-native IDE for developers</p>
         </div>
-        <nav class="social" aria-label="Social links">
-          <a href="#" aria-label="Instagram"><svg viewBox="0 0 448 512" aria-hidden="true"><path d="M224.1 141c-63.6 0-114.9 51.3-114.9 114.9S160.5 370.8 224.1 370.8 339 319.5 339 255.9 287.7 141 224.1 141zm0 189.6a74.7 74.7 0 1 1 0-149.4 74.7 74.7 0 0 1 0 149.4zm146.4-194.3a26.8 26.8 0 1 1-53.6 0 26.8 26.8 0 0 1 53.6 0zm76.1 27.2c-1.7-35.9-9.9-67.7-36.2-93.9-26.2-26.2-58-34.4-93.9-36.2-37-2.1-147.9-2.1-184.9 0-35.8 1.7-67.6 9.9-93.9 36.1S7.8 127.5 6 163.4c-2.1 37-2.1 147.9 0 184.9 1.7 35.9 9.9 67.7 36.2 93.9 26.3 26.2 58 34.4 93.9 36.2 37 2.1 147.9 2.1 184.9 0 35.9-1.7 67.7-9.9 93.9-36.2 26.2-26.2 34.4-58 36.2-93.9 2.1-37 2.1-147.8 0-184.8zM398.8 388c-7.8 19.6-22.9 34.7-42.6 42.6-29.5 11.7-99.5 9-132.1 9s-102.7 2.6-132.1-9c-19.6-7.8-34.7-22.9-42.6-42.6-11.7-29.5-9-99.5-9-132.1s-2.6-102.7 9-132.1c7.8-19.6 22.9-34.7 42.6-42.6 29.5-11.7 99.5-9 132.1-9s102.7-2.6 132.1 9c19.6 7.8 34.7 22.9 42.6 42.6 11.7 29.5 9 99.5 9 132.1s2.7 102.7-9 132.1z"/></svg></a>
-          <a href="#" aria-label="X"><svg viewBox="0 0 512 512" aria-hidden="true"><path d="M389.2 48h70.6L305.6 224.2 487 464H345L233.7 318.6 106.5 464H35.8l164.9-188.5L26.8 48h145.6l100.5 132.9L389.2 48zm-24.8 373.8h39.1L151.1 88h-42l255.3 333.8z"/></svg></a>
-          <a href="#" aria-label="Facebook"><svg viewBox="0 0 320 512" aria-hidden="true"><path d="M80 299.3V512h116V299.3h86.5l18-97.8H196v-34.6c0-51.7 20.3-71.5 72.7-71.5 16.3 0 29.4.4 37 .2V7.9C291.4 4 256.4 0 236.2 0 129.9 0 80 50.5 80 159.4v42.1H0v97.8h80z"/></svg></a>
-          <a href="#" aria-label="YouTube"><svg viewBox="0 0 576 512" aria-hidden="true"><path d="M549.7 124.1c-6.3-23.7-24.8-42.3-48.3-48.6C458.8 64 288 64 288 64S117.2 64 74.6 75.5c-23.5 6.3-42 24.9-48.3 48.6C14.8 166.9 14.8 256 14.8 256s0 89.1 11.5 131.9c6.3 23.7 24.8 41.5 48.3 47.8C117.2 447 288 447 288 447s170.8 0 213.4-11.5c23.5-6.2 42-24 48.3-47.8 11.5-42.8 11.5-131.9 11.5-131.9s0-89.1-11.5-131.9zM232 337V175l142 81-142 81z"/></svg></a>
-        </nav>
+        <p class="tagline">Questions, feedback, or ideas? Get in touch using the form above.</p>
       </div>
       <div class="legal">
-        <p>This email was sent to you as a subscriber of Ghost.ai’s newsletter.<br>To stop receiving these communications, click <span class="unsubscribe">Unsubscribe</span></p>
         <p>© 2026 Ghost.ai. All rights reserved.</p>
       </div>
     </footer>
   </main>
 
   <script>
-    const verifyButton = document.querySelector("#verify-button");
-    verifyButton.addEventListener("click", () => {
-      verifyButton.textContent = "Email Verified";
-      verifyButton.classList.add("success");
-      verifyButton.setAttribute("aria-label", "Email verified");
-      verifyButton.disabled = true;
+    const CONTACT_APP_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+    const form = document.querySelector("#contact-form");
+    const submitButton = document.querySelector("#submit-button");
+    const status = document.querySelector("#status");
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(CONTACT_APP_URL)) {
+        status.textContent = "The contact form isn’t connected yet. Follow the setup instructions in apps-script/README.md.";
+        status.classList.add("error");
+        return;
+      }
+      form.action = CONTACT_APP_URL;
+      submitButton.disabled = true;
+      status.classList.remove("error");
+      status.textContent = "Sending your message…";
+      form.submit();
     });
   </script>
 </body>

@@ -14,6 +14,13 @@ const REGISTRATION_HEADERS = [
   "Gallery consent", "Gallery status", "Drive file ID"
 ];
 
+const CONTACT_SETTINGS = Object.freeze({
+  messagesSheetName: "Contact messages",
+  notificationEmailProperty: "CONTACT_NOTIFICATION_EMAIL"
+});
+
+const CONTACT_HEADERS = ["Submitted at", "Name", "Email", "Message"];
+
 function setupStorage() {
   const properties = PropertiesService.getScriptProperties();
   let spreadsheetId = properties.getProperty(REGISTRATION_SETTINGS.spreadsheetProperty);
@@ -46,8 +53,21 @@ function setupStorage() {
     });
   }
 
+  let messagesSheet = spreadsheet.getSheetByName(CONTACT_SETTINGS.messagesSheetName);
+  if (!messagesSheet) {
+    messagesSheet = spreadsheet.insertSheet(CONTACT_SETTINGS.messagesSheetName);
+  }
+  if (messagesSheet.getLastRow() === 0) {
+    messagesSheet.appendRow(CONTACT_HEADERS);
+  }
+
   Logger.log("Registration sheet: " + spreadsheet.getUrl());
+  Logger.log("Contact messages are stored in the Contact messages tab.");
   Logger.log("Private upload folder: " + DriveApp.getFolderById(folderId).getUrl());
+}
+
+function authorizeContactEmail() {
+  Logger.log("Remaining daily email recipients: " + MailApp.getRemainingDailyQuota());
 }
 
 function doGet(event) {
@@ -59,6 +79,60 @@ function doGet(event) {
   return HtmlService.createHtmlOutputFromFile("Index")
     .setTitle("Make Believe — Join the list")
     .addMetaTag("viewport", "width=device-width, initial-scale=1");
+}
+
+function doPost(event) {
+  const payload = event && event.parameter ? event.parameter : {};
+  if (String(payload.website || "").trim()) {
+    return contactResponse_(false, "This message could not be accepted. Please try again.");
+  }
+
+  const name = String(payload.name || "").trim();
+  const email = String(payload.email || "").trim().toLowerCase();
+  const message = String(payload.message || "").trim();
+  if (!name || name.length > 120 || /[\r\n]/.test(name) ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      email.length > 254 || !message || message.length > 5000) {
+    return contactResponse_(false, "Enter a valid name, email address, and message (up to 5,000 characters).");
+  }
+
+  const notificationEmail = getRequiredProperty_(CONTACT_SETTINGS.notificationEmailProperty);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(notificationEmail)) {
+    throw new Error("CONTACT_NOTIFICATION_EMAIL must contain a valid email address.");
+  }
+
+  const sheet = getContactMessagesSheet_();
+  const lock = LockService.getScriptLock();
+  let lockAcquired = false;
+  try {
+    lock.waitLock(10000);
+    lockAcquired = true;
+    sheet.appendRow([
+      new Date(),
+      safeSheetText_(name),
+      safeSheetText_(email),
+      safeSheetText_(message)
+    ]);
+  } finally {
+    if (lockAcquired) {
+      lock.releaseLock();
+    }
+  }
+
+  try {
+    MailApp.sendEmail({
+      to: notificationEmail,
+      replyTo: email,
+      name: name,
+      subject: "Website message from " + name.replace(/[\r\n]/g, " "),
+      body: "From: " + name + "\nEmail: " + email + "\n\n" + message
+    });
+  } catch (error) {
+    console.error("Contact message was saved, but its email notification failed: " + error);
+    return contactResponse_(false, "Your message was saved, but the email notification could not be sent. The site owner will need to check the saved message.");
+  }
+
+  return contactResponse_(true, "Thanks — your message was sent.");
 }
 
 function submitRegistration(payload) {
@@ -172,9 +246,37 @@ function getRegistrationSheet_() {
   return sheet;
 }
 
+function getContactMessagesSheet_() {
+  const spreadsheetId = getRequiredProperty_(REGISTRATION_SETTINGS.spreadsheetProperty);
+  const spreadsheet = SpreadsheetApp.openById(spreadsheetId);
+  const sheet = spreadsheet.getSheetByName(CONTACT_SETTINGS.messagesSheetName);
+  if (!sheet) {
+    throw new Error("Contact messages sheet is missing. Run setupStorage again.");
+  }
+  return sheet;
+}
+
+function contactResponse_(success, message) {
+  const heading = success ? "Message received" : "Message not sent";
+  const color = success ? "#a9c5a2" : "#f0a49a";
+  return HtmlService.createHtmlOutput(
+    '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<title>' + heading + ' - Ghost.ai</title>' +
+    '<style>body{margin:0;padding:32px 18px;background:#121315;color:#e7e7e8;' +
+    'font:16px/1.6 Arial,sans-serif}.card{max-width:560px;margin:10vh auto;padding:32px;' +
+    'border-radius:16px;background:#1e1f21}h1{margin:0 0 12px;font-size:24px}' +
+    'p{margin:0;color:' + color + '}</style></head><body><main class="card"><h1>' +
+    heading + '</h1><p>' + message + '</p></main></body></html>'
+  ).setTitle(heading + " - Ghost.ai");
+}
+
 function getRequiredProperty_(key) {
   const value = PropertiesService.getScriptProperties().getProperty(key);
   if (!value) {
+    if (key === CONTACT_SETTINGS.notificationEmailProperty) {
+      throw new Error("Set CONTACT_NOTIFICATION_EMAIL in the Apps Script project properties.");
+    }
     throw new Error("Storage is not initialized. Run setupStorage once in the Apps Script editor.");
   }
   return value;

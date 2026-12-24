@@ -1,20 +1,26 @@
-# Google Apps Script signup backend and gallery
+# Google Apps Script backend
 
-The backend stores registration details in a Google Sheet and optional uploads in a Drive folder owned by the account that deploys the script. Name and email are private. Files are private by default. A JPG/PNG appears in the public gallery only after the uploader separately opts in and the site owner approves it in the Sheet. Gallery images are limited to 1 MB; other uploads may be PDF, JPG, or PNG up to 5 MB. The demo does not send email updates.
+The Apps Script backend stores contact messages in the private `Contact messages` tab of a Google Sheet and emails each message to the configured site-owner address. The sender's name, email, message, and submission time are stored. The contact form is a static page, so it does not require visitors to sign in.
 
-## Deploy it
+The project also includes the original optional signup and community-gallery backend. Signup uploads remain private by default; gallery images appear only after the uploader opts in and the site owner approves them.
+
+## Deploy the contact form
 
 1. Create a project at [script.google.com](https://script.google.com/).
-2. Copy `Code.gs` into the Apps Script editor. Add HTML files named `Index` and `Gallery`, then copy `Index.html` and `Gallery.html` into them.
-3. Run `setupStorage` once and authorize Google Sheets and Drive access. It creates the registration spreadsheet and upload folder in your Drive; their IDs are kept in script properties. If storage was already initialized, run `setupStorage` again to add the gallery columns to the sheet.
-4. Choose **Deploy → New deployment → Web app**. Set **Execute as** to your account and **Who has access** to **Anyone** so visitors can register and view approved images without signing in. Anyone with the web app URL can submit; the saved sheet and Drive files are not made public by the script.
-5. Copy the web app URL ending in `/exec`. In the repository's `index.html`, set `REGISTRATION_APP_URL` near the bottom to that URL, then commit the change. The signup and gallery links stay disabled until a valid URL is configured.
-6. To publish backend changes, edit the deployment and select a new version.
+2. Copy `Code.gs` into the Apps Script editor. Add HTML files named `Index` and `Gallery`, and copy `Index.html` and `Gallery.html` into them.
+3. Run `setupStorage` once and authorize access. It creates the private spreadsheet and upload folder in your Google Drive. The spreadsheet ID and folder ID are kept in script properties.
+4. In **Project Settings → Script properties**, add `CONTACT_NOTIFICATION_EMAIL` with the inbox address that should receive messages.
+5. Run `authorizeContactEmail` once and grant email-sending permission.
+6. Choose **Deploy → New deployment → Web app**. Set **Execute as** to your account and **Who has access** to **Anyone**. The script runs as the owner, so visitors can submit without access to your Sheet or Drive.
+7. Copy the web app URL ending in `/exec`. In the repository's `index.html`, replace `PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE` in `CONTACT_APP_URL` with that URL, then publish the site.
+8. To publish backend changes later, edit the deployment and select a new version.
 
-## Review gallery submissions
+Each valid submission is saved to the `Contact messages` tab and emailed to `CONTACT_NOTIFICATION_EMAIL`. The sender's address is set as the reply-to address. If notification delivery fails, the message remains saved and the response tells the visitor that email delivery failed.
 
-The `Registrations` sheet has `Gallery consent`, `Gallery status`, and `Drive file ID` columns. For an image marked `Pending`, review the file in the private Drive folder. Change its status to exactly `Approved` to include it in the public gallery, or leave/change it to `Private` to keep it hidden. The public gallery function checks both the consent and approval columns, serves only JPG/PNG data, shows no names or emails, and returns at most the latest eight approved images. It does not change Drive sharing permissions. To remove an image, change its status from `Approved` to `Private`.
+## Signup and gallery storage
+
+The `Registrations` tab stores signups. Optional uploads are saved in a private Drive folder. To show an image in the public gallery, review the file and change its `Gallery status` to exactly `Approved`; only opted-in, approved JPG/PNG images are returned. Names and email addresses are never displayed in the gallery.
 
 ## Before sharing publicly
 
-This is a small demo endpoint, not a hardened production signup service. It validates fields, file extensions and signatures, caps file size, and includes a basic honeypot. Anyone can view approved gallery images and anyone with the signup URL can submit. Add CAPTCHA or equivalent abuse controls and monitor Apps Script quotas before promoting it widely. Publish a privacy/retention policy appropriate to your use, and don't collect sensitive information. Review and delete registrations or files when they are no longer needed.
+This is a small demo endpoint, not a hardened production contact service. Anyone with the form can submit messages, and Apps Script has daily email quotas. Add abuse controls and monitor quotas before promoting it widely. Publish a privacy and retention policy, don't request sensitive information, and review/delete stored messages when they are no longer needed.
