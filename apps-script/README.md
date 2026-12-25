@@ -6,6 +6,8 @@ address as the reply-to address.
 
 1. Create a project at [script.google.com](https://script.google.com/) and copy
    the contents of [`Code.gs`](Code.gs) into its `Code.gs` file.
+   Also copy [`appsscript.json`](appsscript.json) to the project's manifest
+   (under **Project Settings → Show "appsscript.json" manifest file**).
 2. In **Project Settings → Script properties**, add a property named
    `CONTACT_EMAIL` and set its value to the inbox that should receive messages.
    Keep the address in Script Properties rather than committing it to this
