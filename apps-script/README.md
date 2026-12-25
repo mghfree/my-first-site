@@ -13,7 +13,8 @@ address as the reply-to address.
 3. Select **Deploy → New deployment → Web app**. Set **Execute as** to your
    account and **Who has access** to **Anyone**, then deploy and authorize the
    requested mail permission.
-4. Copy the deployed web app URL into `CONTACT_APP_URL` in the root `index.html`.
+4. Copy the deployed web app URL. In the root `index.html`, replace
+   `PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE` in `CONTACT_APP_URL` with that URL.
    It must be the deployed URL ending in `/exec`.
 5. Commit and push the change to `main`. Once GitHub Pages finishes publishing,
    submit a test message and verify it arrives in the configured inbox.
