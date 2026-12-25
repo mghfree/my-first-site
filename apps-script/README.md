@@ -38,7 +38,7 @@ function sendMessageToEmailDatabase(subject, message) {
 
   var recipients = [];
   var seen = {};
-  var emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+  var emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   for (var i = 1; i < values.length; i++) {
     var email = String(values[i][emailColumn] || '').trim();
     if (email === '') continue;
