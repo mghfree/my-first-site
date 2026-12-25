@@ -312,8 +312,6 @@
     form.addEventListener("submit", event => {
       event.preventDefault();
       if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(CONTACT_APP_URL)) {
-        status.textContent = "The contact form isn’t connected yet. Follow the setup instructions in apps-script/README.md.";
-        status.classList.add("error");
         return;
       }
       form.action = CONTACT_APP_URL;
