@@ -21,19 +21,87 @@ function doPost(e) {
     return contactResponse_('Message not sent', 'The contact form is temporarily unavailable. Please try again later.');
   }
 
+  var database;
+  try {
+    database = saveContactMessage_(name, email, message);
+  } catch (error) {
+    console.error('Contact form message could not be saved: ' + error);
+    return contactResponse_('Message not sent', 'The message could not be saved. Please try again later.');
+  }
+
   try {
     MailApp.sendEmail({
       to: recipient,
       replyTo: email,
       subject: 'New website contact form message',
-      body: 'Name: ' + name + '\nEmail: ' + email + '\n\n' + message
+      body: 'Name: ' + name + '\nEmail: ' + email + '\n\n' + message +
+        '\n\nSaved in the contact database: ' + database.url
     });
   } catch (error) {
     console.error('Contact form email could not be sent: ' + error);
-    return contactResponse_('Message not sent', 'The message could not be delivered. Please try again later.');
+    return contactResponse_('Message saved', 'Your message was saved, but the email notification could not be delivered.');
   }
 
   return contactResponse_('Message sent', 'Thanks for reaching out. Your message has been sent.');
+}
+
+function saveContactMessage_(name, email, message) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+
+  try {
+    var spreadsheet = getOrCreateContactSpreadsheet_();
+    var sheet = spreadsheet.getSheetByName('Messages');
+    sheet.appendRow([
+      new Date(),
+      sheetText_(name),
+      sheetText_(email),
+      sheetText_(message)
+    ]);
+
+    return { url: spreadsheet.getUrl() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function initializeContactDatabase() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+
+  try {
+    var spreadsheet = getOrCreateContactSpreadsheet_();
+    console.log('Contact database: ' + spreadsheet.getUrl());
+    console.log('Remaining daily email quota: ' + MailApp.getRemainingDailyQuota());
+    return spreadsheet.getUrl();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getOrCreateContactSpreadsheet_() {
+  var properties = PropertiesService.getScriptProperties();
+  var spreadsheetId = properties.getProperty('CONTACT_SPREADSHEET_ID');
+  var spreadsheet;
+
+  if (spreadsheetId) {
+    spreadsheet = SpreadsheetApp.openById(spreadsheetId);
+    if (!spreadsheet.getSheetByName('Messages')) {
+      throw new Error('The configured contact spreadsheet is missing its Messages sheet.');
+    }
+  } else {
+    spreadsheet = SpreadsheetApp.create('Ghost.ai Contact Messages');
+    var sheet = spreadsheet.getSheets()[0];
+    sheet.setName('Messages');
+    sheet.appendRow(['Received at', 'Name', 'Email', 'Message']);
+    properties.setProperty('CONTACT_SPREADSHEET_ID', spreadsheet.getId());
+  }
+
+  return spreadsheet;
+}
+
+function sheetText_(value) {
+  return /^[=+\-@\t\r]/.test(value) ? "'" + value : value;
 }
 
 function contactResponse_(title, message) {
